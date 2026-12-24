@@ -1,26 +1,25 @@
-# Laravel Setup with Apache and Nginx on AWS EC2
+# Laravel Setup with Apache, Nginx, PHP-FPM & MariaDB
 
-A Bash-based project for setting up a Laravel application on an Ubuntu AWS EC2 instance using Apache, Nginx, PHP-FPM, MariaDB, and Composer.
+A reproducible AWS EC2 deployment setup for running a Laravel application with **Apache HTTP Server, Nginx, PHP-FPM, MariaDB, and Composer**.
 
-The project configures Apache and Nginx to run simultaneously on different ports and serve the same Laravel application.
+The project automates the installation and configuration of the required services and provides separate configurations for Apache and Nginx.
+
+---
 
 ## Architecture
 
 ```text
                          Internet
                             |
-                +-----------+-----------+
-                |                       |
-                |                       |
-       laravel-apache.com      laravel-nginx.com
-                |                       |
-              :8081                   :8082
-                |                       |
-             Apache                  Nginx
-                |                       |
-                +-----------+-----------+
+                     AWS EC2 Instance
                             |
-                  /var/www/laravel/public
+              +-------------+-------------+
+              |                           |
+        Apache :8081                Nginx :8082
+              |                           |
+              +-------------+-------------+
+                            |
+                   /var/www/laravel/public
                             |
                          PHP-FPM
                             |
@@ -29,18 +28,20 @@ The project configures Apache and Nginx to run simultaneously on different ports
                          MariaDB
 ```
 
-## Ports
+### Ports
 
-| Service | Port | Purpose |
-|---|---:|---|
-| SSH | 22 | EC2 administration |
-| Apache | 8081 | Laravel through Apache |
-| Nginx | 8082 | Laravel through Nginx |
-| MariaDB | 3306 | Laravel database |
+| Service | Port |
+|---|---:|
+| SSH | 22 |
+| Apache | 8081 |
+| Nginx | 8082 |
+| MariaDB | 3306 |
+
+> MariaDB is configured for local application access and should not be exposed publicly unless there is a specific requirement.
 
 ---
 
-## Project Structure
+# Project Structure
 
 ```text
 Laravel-Setup-apache-nginx/
@@ -69,53 +70,115 @@ Laravel-Setup-apache-nginx/
 
 ---
 
-# AWS EC2 Creation
+# Technologies Used
 
-The following script is used to create the EC2 instance:
+- AWS EC2
+- Ubuntu 24.04
+- Apache HTTP Server
+- Nginx
+- PHP 8.3
+- PHP-FPM
+- MariaDB
+- Composer
+- Laravel
+- Bash
+- AWS CloudShell
+
+---
+
+# Deployment Flow
+
+```text
+AWS CloudShell
+      |
+      | create EC2
+      v
+AWS EC2 Ubuntu
+      |
+      +--> Install Apache
+      |
+      +--> Install Nginx
+      |
+      +--> Install PHP + PHP-FPM
+      |
+      +--> Install MariaDB
+      |
+      +--> Install Composer
+      |
+      +--> Install Laravel
+      |
+      +--> Create Laravel database
+      |
+      +--> Configure Apache :8081
+      |
+      +--> Configure Nginx :8082
+      |
+      +--> Configure Laravel .env
+      |
+      +--> Verify services
+      |
+      v
+Laravel Application
+```
+
+---
+
+# 1. Clone the Repository
+
+Connect to the EC2 instance and clone the repository:
+
+```bash
+cd /var/www
+git clone https://github.com/Aditi06-Mishra/Laravel-Setup-apache-nginx.git
+cd Laravel-Setup-apache-nginx
+```
+
+Make the scripts executable:
+
+```bash
+chmod +x scripts/*.sh
+chmod +x cloud-shell/create-ec2.sh
+```
+
+---
+
+# 2. AWS EC2 Creation
+
+The EC2 creation script is located at:
 
 ```text
 cloud-shell/create-ec2.sh
 ```
 
-The script is designed to:
+Run it from AWS CloudShell:
 
-1. Check AWS authentication.
-2. Find the default VPC.
-3. Find an available subnet.
-4. Find an Ubuntu 24.04 LTS AMI.
-5. Create or reuse an EC2 key pair.
-6. Create or reuse a security group.
-7. Configure the required security group ports.
-8. Launch a `t3.small` EC2 instance.
-9. Wait for the instance to become available.
-10. Display the public IP address.
-11. Display the SSH command.
-
-### Security Group Ports
-
-```text
-22    SSH
-80    HTTP
-8080  HTTP
-8081  Laravel Apache
-8082  Laravel Nginx
+```bash
+cd Laravel-Setup-apache-nginx
+./cloud-shell/create-ec2.sh
 ```
 
-SSH access is restricted to the detected public IP address.
+The script creates/configures:
+
+- Ubuntu EC2 instance
+- Security group
+- SSH access
+- Apache port
+- Nginx port
+- Required networking configuration
+
+The script also prints the instance public IP and SSH command.
 
 ---
 
-# Installation Scripts
+# 3. Install Required Packages
 
-## 01 — Install Required Packages
+Run:
 
-Script:
-
-```text
-scripts/01-install-packages.sh
+```bash
+./scripts/01-install-packages.sh
 ```
 
-Installs:
+This installs:
 
 - Apache
 - Nginx
@@ -123,10 +186,9 @@ Installs:
 - PHP 8.3
 - PHP CLI
 - PHP-FPM
-- PHP MySQL
-- PHP cURL
-- PHP mbstring
+- PHP MySQL extension
 - PHP XML
+- PHP MBString
 - PHP ZIP
 - PHP BCMath
 - PHP Intl
@@ -136,256 +198,184 @@ Installs:
 
 ---
 
-## 02 — Install Composer
+# 4. Install Composer
 
-Script:
+Run:
 
-```text
-scripts/02-install-composer.sh
+```bash
+./scripts/02-install-composer.sh
 ```
 
-Installs Composer globally.
+Verify:
 
-The Composer installer checksum is verified before installation.
-
-Composer is installed at:
-
-```text
-/usr/local/bin/composer
+```bash
+composer --version
 ```
 
 ---
 
-## 03 — Install Laravel
+# 5. Install Laravel
 
-Script:
+Run:
 
-```text
-scripts/03-install-laravel.sh
+```bash
+./scripts/03-install-laravel.sh
 ```
 
-Laravel is installed under:
+The Laravel application is installed under:
 
 ```text
 /var/www/laravel
 ```
 
-The web server document root is:
-
-```text
-/var/www/laravel/public
-```
-
-The script also configures Laravel ownership and permissions.
+The application directory is configured for the `www-data` user.
 
 ---
 
-## 04 — Create MariaDB Database
+# 6. Create MariaDB Database
 
-Script:
+Set the database password before running the database script:
 
-```text
-scripts/04-create-database.sh
+```bash
+export DB_PASSWORD='YOUR_SECURE_DATABASE_PASSWORD'
 ```
 
-Creates:
+Then run:
+
+```bash
+./scripts/04-create-database.sh
+```
+
+The application database configuration uses:
 
 ```text
 Database: laravel
-User:     laravel_user
+User: laravel_user
+Host: 127.0.0.1
+Port: 3306
 ```
 
-The database password is provided through an environment variable.
-
-Example:
-
-```bash
-export DB_PASSWORD="your-secure-password"
-```
-
-The database password is not stored in Git.
+Do **not** commit the database password to GitHub.
 
 ---
 
-# Apache Configuration
+# 7. Configure Apache
 
-## 05 — Configure Apache
+Run:
 
-Script:
-
-```text
-scripts/05-configure-apache.sh
+```bash
+./scripts/05-configure-apache.sh
 ```
 
-Apache is configured to listen on:
+Apache is configured to:
 
 ```text
-8081
+Port: 8081
+DocumentRoot: /var/www/laravel/public
+ServerName: laravel-apache.com
 ```
 
-Laravel document root:
+Laravel's `public` directory is used as the Apache document root.
 
-```text
-/var/www/laravel/public
-```
-
-Server name:
-
-```text
-laravel-apache.com
-```
-
-The script enables:
-
-```text
-rewrite
-proxy_fcgi
-setenvif
-php8.3-fpm
-```
-
-Apache configuration is validated using:
+Apache configuration testing:
 
 ```bash
 sudo apache2ctl configtest
 ```
 
----
-
-## Apache VirtualHost
-
-Configuration file:
+Expected:
 
 ```text
-apache/laravel.conf
-```
-
-The VirtualHost listens on:
-
-```apache
-<VirtualHost *:8081>
-```
-
-and serves:
-
-```text
-/var/www/laravel/public
-```
-
-Laravel `.htaccess` support is enabled with:
-
-```apache
-AllowOverride All
+Syntax OK
 ```
 
 ---
 
-# Nginx Configuration
+# 8. Configure Nginx
 
-## 06 — Configure Nginx
+Run:
 
-Script:
-
-```text
-scripts/06-configure-nginx.sh
+```bash
+./scripts/06-configure-nginx.sh
 ```
 
-Nginx is configured to listen on:
+Nginx is configured to:
 
 ```text
-8082
+Port: 8082
+Root: /var/www/laravel/public
+Server name: laravel-nginx.com
 ```
 
-Server name:
-
-```text
-laravel-nginx.com
-```
-
-Laravel document root:
-
-```text
-/var/www/laravel/public
-```
-
-PHP requests are passed to PHP-FPM through:
+Nginx uses PHP-FPM through:
 
 ```text
 /run/php/php8.3-fpm.sock
 ```
 
-Nginx configuration is validated using:
+Test the configuration:
 
 ```bash
 sudo nginx -t
 ```
 
----
-
-## Nginx Server Block
-
-Configuration file:
+Expected:
 
 ```text
-nginx/laravel.conf
+syntax is ok
+test is successful
 ```
-
-Laravel routing uses:
-
-```nginx
-try_files $uri $uri/ /index.php?$query_string;
-```
-
-PHP requests are forwarded to PHP-FPM.
 
 ---
 
-# Laravel Configuration
+# 9. Configure Laravel
 
-## 07 — Configure Laravel
+Run:
 
-Script:
-
-```text
-scripts/07-configure-laravel.sh
+```bash
+./scripts/07-configure-laravel.sh
 ```
 
-The script:
+The Laravel `.env` file should contain the appropriate database configuration:
 
-1. Creates the Laravel `.env` file.
-2. Generates the Laravel application key.
-3. Configures the database connection.
-4. Clears the Laravel configuration cache.
-5. Clears the Laravel application cache.
-6. Configures ownership.
-7. Configures writable Laravel directories.
-
-Database configuration:
-
-```text
+```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=laravel
 DB_USERNAME=laravel_user
+DB_PASSWORD=YOUR_SECURE_DATABASE_PASSWORD
+
+SESSION_DRIVER=file
+CACHE_STORE=file
 ```
 
-The database password is supplied through:
+Generate/refresh the Laravel application key:
 
 ```bash
-DB_PASSWORD
+sudo -u www-data php artisan key:generate --force
+```
+
+Clear cached configuration:
+
+```bash
+sudo -u www-data php artisan config:clear
+```
+
+Clear application cache:
+
+```bash
+sudo -u www-data php artisan cache:clear
 ```
 
 ---
 
-# Verification
+# 10. Verify the Deployment
 
-## 08 — Verify Deployment
+Run:
 
-Script:
-
-```text
-scripts/08-verify.sh
+```bash
+./scripts/08-verify.sh
 ```
 
 The verification script checks:
@@ -400,171 +390,338 @@ The verification script checks:
 - Apache configuration
 - Nginx configuration
 
-Listening ports can also be checked manually:
-
-```bash
-sudo ss -lntp | grep -E ':8081|:8082'
-```
-
 ---
 
-# Deployment
+# 11. Test Apache
 
-After the EC2 instance has been created, connect to it using SSH.
+Apache runs on port `8081`.
 
-Clone the repository:
-
-```bash
-git clone https://github.com/Aditi06-Mishra/Laravel-Setup-apache-nginx.git
-```
-
-Enter the project:
+Local test:
 
 ```bash
-cd Laravel-Setup-apache-nginx
+curl -I http://127.0.0.1:8081
 ```
 
-Make the scripts executable:
-
-```bash
-chmod +x scripts/*.sh
-```
-
-Set the database password:
-
-```bash
-export DB_PASSWORD="your-secure-password"
-```
-
-Run the scripts in order:
-
-```bash
-./scripts/01-install-packages.sh
-./scripts/02-install-composer.sh
-./scripts/03-install-laravel.sh
-./scripts/04-create-database.sh
-./scripts/05-configure-apache.sh
-./scripts/06-configure-nginx.sh
-./scripts/07-configure-laravel.sh
-./scripts/08-verify.sh
-```
-
----
-
-# Expected URLs
-
-After DNS configuration, the intended application URLs are:
+Expected:
 
 ```text
-http://laravel-apache.com:8081
+HTTP/1.1 200 OK
 ```
 
-```text
-http://laravel-nginx.com:8082
-```
-
-For testing before DNS configuration, the domain names can be mapped to the EC2 public IP using the local hosts file.
-
----
-
-# Validation Performed
-
-All shell scripts were syntax checked using:
+Public-IP test:
 
 ```bash
-for file in scripts/*.sh; do
-    echo "Checking $file"
-    bash -n "$file"
-done
+curl -I http://YOUR_EC2_PUBLIC_IP:8081
 ```
 
-The EC2 creation script was also checked:
-
-```bash
-bash -n cloud-shell/create-ec2.sh
-```
-
-No shell syntax errors were found during the validation performed.
-
----
-
-# AWS SCP Limitation
-
-The EC2 creation process could not be completed in the current AWS account because an **AWS Organizations Service Control Policy (SCP)** explicitly denies required EC2 API operations.
-
-The blocked operations include:
+Expected:
 
 ```text
-ec2:DescribeAvailabilityZones
-ec2:DescribeVpcs
-ec2:DescribeSubnets
-ec2:DescribeImages
+HTTP/1.1 200 OK
 ```
-
-This is an AWS Organizations permission restriction and is not a shell-script syntax problem.
-
-An authorized AWS Organization administrator must allow the required EC2 actions before the EC2 creation script can complete successfully.
 
 ---
 
-# Current Project Status
+# 12. Test Nginx
 
-## Completed
+Nginx runs on port `8082`.
 
-- [x] GitHub repository created
-- [x] Project structure created
-- [x] AWS EC2 creation script
-- [x] Security Group configuration
-- [x] Apache configuration
-- [x] Apache VirtualHost
-- [x] Nginx configuration
-- [x] Nginx server block
+Local test:
+
+```bash
+curl -I http://127.0.0.1:8082
+```
+
+Expected:
+
+```text
+HTTP/1.1 200 OK
+```
+
+Public-IP test:
+
+```bash
+curl -I http://YOUR_EC2_PUBLIC_IP:8082
+```
+
+Expected:
+
+```text
+HTTP/1.1 200 OK
+```
+
+---
+
+# 13. Application Testing
+
+The Laravel application can be accessed through:
+
+```text
+http://YOUR_EC2_PUBLIC_IP:8081
+```
+
+Apache:
+
+```text
+http://YOUR_EC2_PUBLIC_IP:8081
+```
+
+Nginx:
+
+```text
+http://YOUR_EC2_PUBLIC_IP:8082
+```
+
+Both web servers serve the same Laravel application from:
+
+```text
+/var/www/laravel/public
+```
+
+---
+
+# 14. Useful Verification Commands
+
+### Check Apache
+
+```bash
+sudo systemctl status apache2
+```
+
+### Check Nginx
+
+```bash
+sudo systemctl status nginx
+```
+
+### Check PHP-FPM
+
+```bash
+sudo systemctl status php8.3-fpm
+```
+
+### Check MariaDB
+
+```bash
+sudo systemctl status mariadb
+```
+
+### Check listening ports
+
+```bash
+sudo ss -lntp
+```
+
+Expected application ports:
+
+```text
+*:8081
+*:8082
+```
+
+### Check Apache configuration
+
+```bash
+sudo apache2ctl configtest
+```
+
+### Check Nginx configuration
+
+```bash
+sudo nginx -t
+```
+
+---
+
+# 15. Database Verification
+
+Test the Laravel database user:
+
+```bash
+mysql -u laravel_user -p -h 127.0.0.1 -D laravel
+```
+
+You can also verify the connection with:
+
+```bash
+mysql -u laravel_user -p -h 127.0.0.1 -D laravel \
+-e "SELECT DATABASE(), USER();"
+```
+
+Expected database:
+
+```text
+laravel
+```
+
+---
+
+# 16. Security Notes
+
+Never commit sensitive information such as:
+
+```text
+.env
+*.pem
+*.key
+database passwords
+API keys
+AWS credentials
+```
+
+The repository contains a `.gitignore` file to help prevent accidental commits.
+
+Example:
+
+```gitignore
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+/vendor/
+/node_modules/
+storage/*.key
+.DS_Store
+```
+
+For production deployments, additional security hardening should be implemented, including:
+
+- HTTPS
+- Proper domain configuration
+- Restricted SSH access
+- Firewall/security-group hardening
+- Regular OS updates
+- Database security
+- Application secrets management
+- Backups
+- Monitoring and logging
+
+---
+
+# 17. Current Deployment Status
+
+The following components have been successfully tested:
+
+- [x] AWS EC2 creation
+- [x] Ubuntu EC2 setup
+- [x] Apache installation
+- [x] Nginx installation
+- [x] PHP installation
 - [x] PHP-FPM configuration
-- [x] Composer installation script
-- [x] Laravel installation script
-- [x] MariaDB database configuration
-- [x] Laravel environment configuration
-- [x] Deployment verification script
-- [x] Shell syntax validation
-- [x] GitHub publication
-
-## Pending
-
-- [ ] EC2 creation after AWS SCP restriction is resolved
-- [ ] End-to-end Laravel deployment
-- [ ] Laravel database migration testing
-- [ ] Apache HTTP testing
-- [ ] Nginx HTTP testing
+- [x] Composer installation
+- [x] Laravel installation
+- [x] MariaDB installation
+- [x] Laravel database configuration
+- [x] Apache configuration
+- [x] Nginx configuration
+- [x] Apache local HTTP testing
+- [x] Nginx local HTTP testing
+- [x] Apache public HTTP testing
+- [x] Final Laravel application testing
+- [x] End-to-end Laravel deployment
 - [ ] DNS configuration
-- [ ] Final application testing
 
-> **Note:** The repository contains the deployment scripts and configuration, but the complete end-to-end deployment has not been claimed as successfully tested because EC2 creation is currently blocked by the AWS Organizations SCP.
+### DNS Status
 
----
+DNS has intentionally **not** been configured in this deployment.
 
-# Technologies Used
+The application is currently accessed using the EC2 public IP and ports:
 
 ```text
-AWS EC2
-AWS VPC
-AWS Security Groups
-Ubuntu 24.04 LTS
-Apache HTTP Server
-Nginx
-PHP 8.3
-PHP-FPM
-MariaDB
-Composer
-Laravel
-Bash
-Git
-GitHub
+http://YOUR_EC2_PUBLIC_IP:8081
+http://YOUR_EC2_PUBLIC_IP:8082
 ```
 
 ---
 
-## Repository
+# 18. Troubleshooting
+
+### Apache returns HTTP 500
+
+Check Laravel logs:
+
+```bash
+sudo tail -n 50 /var/www/laravel/storage/logs/laravel.log
+```
+
+Check Laravel configuration:
+
+```bash
+grep -E '^(DB_CONNECTION|DB_HOST|DB_PORT|DB_DATABASE|DB_USERNAME|SESSION_DRIVER|CACHE_STORE)=' \
+/var/www/laravel/.env
+```
+
+Clear configuration:
+
+```bash
+sudo -u www-data php artisan config:clear
+```
+
+Clear application cache:
+
+```bash
+sudo -u www-data php artisan cache:clear
+```
+
+---
+
+### Nginx returns 502
+
+Check PHP-FPM:
+
+```bash
+sudo systemctl status php8.3-fpm
+```
+
+Check the PHP-FPM socket:
+
+```bash
+ls -l /run/php/php8.3-fpm.sock
+```
+
+Check Nginx:
+
+```bash
+sudo nginx -t
+```
+
+---
+
+### Check Laravel permissions
+
+```bash
+sudo chown -R www-data:www-data /var/www/laravel
+```
+
+```bash
+sudo chmod -R 775 /var/www/laravel/storage
+sudo chmod -R 775 /var/www/laravel/bootstrap/cache
+```
+
+---
+
+# 19. Project Objective
+
+The objective of this project is to demonstrate a reproducible Laravel deployment on AWS EC2 using two web servers:
+
+```text
+                    Laravel
+                       |
+                 PHP-FPM 8.3
+                  /       \
+                 /         \
+            Apache        Nginx
+             :8081         :8082
+```
+
+Both Apache and Nginx successfully serve the same Laravel application.
+
+---
+
 
 GitHub:
 
-https://github.com/Aditi06-Mishra/Laravel-Setup-apache-nginx
+```text
+https://github.com/Aditi06-Mishra
+```
