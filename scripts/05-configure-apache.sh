@@ -32,6 +32,8 @@ sudo tee /etc/apache2/sites-available/laravel.conf > /dev/null <<EOF
 EOF
 
 sudo a2enmod rewrite
+sudo a2enmod proxy_fcgi setenvif
+sudo a2enconf php8.3-fpm
 sudo a2dissite 000-default.conf
 sudo a2ensite laravel.conf
 
