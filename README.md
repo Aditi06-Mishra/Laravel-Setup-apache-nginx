@@ -178,27 +178,67 @@ The script creates the EC2 infrastructure and displays the instance details, inc
 > **Important:** Do not run the Laravel installation scripts from CloudShell. The Laravel installation scripts are executed after connecting to the EC2 Ubuntu server.
 
 ---
-
 # 2. Connect to the EC2 Instance
 
-After `create-ec2.sh` finishes, it will display an SSH command similar to:
+After `create-ec2.sh` finishes, it will display the EC2 instance ID, public IP address, and an SSH command.
+
+### Step 1 — Find the private key
+
+Run:
 
 ```bash
-ssh -i laravel-apache-nginx-key.pem ubuntu@YOUR_PUBLIC_IP
+find ~ -name "laravel-apache-nginx-key.pem" 2>/dev/null
 ```
 
-Run the SSH command from AWS CloudShell or from your local terminal where the `.pem` key is available.
-
-After connecting successfully, you should see an EC2 prompt similar to:
+You should see:
 
 ```text
-ubuntu@ip-172-31-xx-xx:~$
+/home/cloudshell-user/Laravel-Setup-apache-nginx/laravel-apache-nginx-key.pem
 ```
 
-You are now inside the **EC2 Ubuntu server**.
+### Step 2 — Set the correct permissions
 
----
+Run:
 
+```bash
+chmod 400 /home/cloudshell-user/Laravel-Setup-apache-nginx/laravel-apache-nginx-key.pem
+```
+
+### Step 3 — Connect to the EC2 instance
+
+Use the full path to the private key:
+
+```bash
+ssh -i /home/cloudshell-user/Laravel-Setup-apache-nginx/laravel-apache-nginx-key.pem ubuntu@YOUR_PUBLIC_IP
+```
+
+For example:
+
+```bash
+ssh -i /home/cloudshell-user/Laravel-Setup-apache-nginx/laravel-apache-nginx-key.pem ubuntu@16.179.28.216
+```
+
+> **Important:** Do not use `ssh -i laravel-apache-nginx-key.pem ...` unless the `.pem` file is actually located in your current directory.
+
+If SSH asks:
+
+```text
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+```
+
+enter:
+
+```text
+yes
+```
+
+A successful connection will show an Ubuntu prompt similar to:
+
+```text
+ubuntu@ip-172-31-26-165:~$
+```
+
+This confirms that you are successfully connected to the EC2 instance.
 # 3. Clone the Repository on EC2
 
 Run these commands **inside the EC2 terminal**:
