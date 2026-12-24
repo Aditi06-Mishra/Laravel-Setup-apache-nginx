@@ -292,8 +292,12 @@ The script installs:
 
 # 5. Install Composer
 
-Run:
+# Ensure the project is owned by the ubuntu user
+sudo chown -R ubuntu:ubuntu ~/Laravel-Setup-apache-nginx
 
+# Install Composer
+
+Run:
 ```bash
 ./scripts/02-install-composer.sh
 ```
