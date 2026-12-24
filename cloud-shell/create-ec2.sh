@@ -20,9 +20,8 @@ INSTANCE_NAME="Laravel-Apache-Nginx"
 INSTANCE_TYPE="t3.small"
 
 # Change this to your own public IP/CIDR for better SSH security.
-# Example:
-# SSH_CIDR="49.36.10.25/32"
-SSH_CIDR="0.0.0.0/0"
+SSH_CIDR="${SSH_CIDR:-$(curl -fsS https://checkip.amazonaws.com)/32}"
+WEB_CIDR="${WEB_CIDR:-0.0.0.0/0}"
 
 echo "=============================================="
 echo " Laravel AWS EC2 Deployment"
@@ -183,7 +182,8 @@ echo "Configuring Security Group rules..."
 add_rule() {
 
     local PORT="$1"
-    local DESCRIPTION="$2"
+    local CIDR="$2"
+    local DESCRIPTION="$3"
 
     if aws ec2 describe-security-groups \
         --group-ids "$SG_ID" \
@@ -198,27 +198,21 @@ add_rule() {
             --group-id "$SG_ID" \
             --protocol tcp \
             --port "$PORT" \
-            --cidr "$SSH_CIDR" \
+            --cidr "$CIDR" \
             >/dev/null 2>&1 || true
 
         echo "Port $PORT configured: $DESCRIPTION"
     fi
 }
 
-# SSH
-add_rule 22 "SSH"
+# SSH: restrict to the administrator's IP.
+add_rule 22 "$SSH_CIDR" "SSH"
 
-# Existing/common web access
-add_rule 80 "Existing WordPress / HTTP"
-
-# Existing WordPress Nginx
-add_rule 8080 "Existing WordPress Nginx"
-
-# Laravel Apache
-add_rule 8081 "Laravel Apache"
-
-# Laravel Nginx
-add_rule 8082 "Laravel Nginx"
+# Public web/application ports.
+add_rule 80 "$WEB_CIDR" "HTTP"
+add_rule 8080 "$WEB_CIDR" "Existing WordPress Nginx"
+add_rule 8081 "$WEB_CIDR" "Laravel Apache"
+add_rule 8082 "$WEB_CIDR" "Laravel Nginx"
 
 # -----------------------------
 # Launch EC2
