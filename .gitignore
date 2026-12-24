@@ -1,0 +1,16 @@
+# AWS / SSH private keys
+*.pem
+*.key
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Laravel
+/vendor/
+/node_modules/
+/storage/*.key
+
+# OS files
+.DS_Store
