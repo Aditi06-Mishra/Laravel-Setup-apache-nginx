@@ -248,6 +248,9 @@ cd /var/www
 sudo git clone https://github.com/Aditi06-Mishra/Laravel-Setup-apache-nginx.git
 cd Laravel-Setup-apache-nginx
 ```
+# Go to the Laravel project directory
+cd ~/Laravel-Setup-apache-nginx
+
 
 Make the Laravel installation scripts executable:
 
